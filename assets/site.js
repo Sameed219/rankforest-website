@@ -41,6 +41,8 @@ class DCLogic {
 
 class Component extends DCLogic {
   componentDidMount() {
+    this._phoneLayout = window.matchMedia('(max-width: 760px)');
+    this._reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     this._tick = () => {
       if (this._raf) return;
       this._raf = requestAnimationFrame(() => { this._raf = null; this.measure(); });
@@ -54,6 +56,7 @@ class Component extends DCLogic {
       this._tick();
     };
     window.addEventListener('resize', this._resRebuild);
+    this._reducedMotion.addEventListener?.('change', this._resRebuild);
     if (window.ResizeObserver) {
       this._rowSize = new ResizeObserver(this._resRebuild);
       this._rowSize.observe(document.getElementById('rs-rows'));
@@ -85,6 +88,11 @@ class Component extends DCLogic {
     document.removeEventListener('click', this._chatClick);
     document.removeEventListener('submit', this._chatSubmit, true);
     window.removeEventListener('keydown', this._chatKey);
+    clearTimeout(this._coolTimer);
+    for (const link of this._bookingLinks) {
+      link.removeEventListener('pointerenter', this._qWarm);
+      link.removeEventListener('focus', this._qWarm);
+    }
     document.removeEventListener('click', this._qClick);
     document.removeEventListener('click', this._menuClick);
     window.removeEventListener('scroll', this._tipCheck);
@@ -108,6 +116,7 @@ class Component extends DCLogic {
     clearTimeout(this._t3);
     clearTimeout(this._t4);
     window.removeEventListener('resize', this._resRebuild);
+    this._reducedMotion.removeEventListener?.('change', this._resRebuild);
     if (this._rs) cancelAnimationFrame(this._rs.raf);
     cancelAnimationFrame(this._lineRaf);
     if (this._zoom) {
@@ -303,33 +312,57 @@ class Component extends DCLogic {
     const path = document.getElementById('rf-line-path');
     const end = document.getElementById('rf-line-end');
     if (!path) return;
-    const paint = (v) => {
-      path.style.strokeDashoffset = String(1 - v);
-      const lit = v >= 0.995;
-      if (end && lit !== this._endLit) {
-        this._endLit = lit;
-        end.style.background = lit ? '#D4DF35' : '#2E5A48';
-        end.style.boxShadow = '0 0 0 7px rgba(212,223,53,0.16), 0 0 16px rgba(212,223,53,' + (lit ? '0.55' : '0') + ')';
-      }
-    };
-    if (still) {
+    const d = path.getAttribute('d');
+    const mobile = this._phoneLayout.matches;
+    if (mobile || still) {
       cancelAnimationFrame(this._lineRaf);
       this._lineRaf = null;
-      this._lineCur = 1;
-      paint(1);
+      this._lineCur = null;
+      if (this._growth) {
+        path.ownerSVGElement.parentNode.querySelector('.rv-stretches')?.remove();
+        this._growth = null;
+        path.style.display = '';
+      }
+      if (still) {
+        path.style.strokeDashoffset = '0';
+        this.lightEnd(end, true);
+      }
       return;
     }
-    if (this._lineCur == null) { this._lineCur = this._lineTarget; paint(this._lineCur); }
+    if (!this._growth || this._growth.d !== d) {
+      const parts = this.wireParts(path, d);
+      this._growth = { d, parts };
+      this._lineCur = null;
+    }
+    const paint = (value) => {
+      this.fillWire(this._growth.parts, value);
+      this.lightEnd(end, value >= 0.995);
+    };
+    if (this._lineCur == null || (this._growthOutside && this._lineCur !== this._lineTarget)) {
+      cancelAnimationFrame(this._lineRaf);
+      this._lineRaf = null;
+      this._lineCur = this._lineTarget;
+      paint(this._lineCur);
+    }
     if (this._lineRaf || this._lineCur === this._lineTarget) return;
-    const tick = () => {
-      const t = this._lineTarget;
-      let v = this._lineCur + (t - this._lineCur) * 0.07;
-      if (Math.abs(t - v) < 0.0004) v = t;
-      this._lineCur = v;
-      paint(v);
-      this._lineRaf = v !== t ? requestAnimationFrame(tick) : null;
+    let last = performance.now();
+    const tick = (now) => {
+      const delta = Math.min(100, Math.max(0, now - last));
+      last = now;
+      const target = this._lineTarget;
+      // Short, time-based response on both 60 Hz and high-refresh screens.
+      this._lineCur += (target - this._lineCur) * (1 - Math.exp(-delta / 75));
+      if (Math.abs(target - this._lineCur) < 0.00008) this._lineCur = target;
+      paint(this._lineCur);
+      this._lineRaf = this._lineCur === target ? null : requestAnimationFrame(tick);
     };
     this._lineRaf = requestAnimationFrame(tick);
+  }
+  lightEnd(end, lit) {
+    if (!end || lit === this._endLit) return;
+    this._endLit = lit;
+    end.style.background = lit ? '#D4DF35' : '#2E5A48';
+    end.style.boxShadow = '0 0 0 7px rgba(212,223,53,0.16), 0 0 16px rgba(212,223,53,' + (lit ? '0.55' : '0') + ')';
   }
   setupProblems() {
     const play = (c) => { c.classList.remove('play'); void c.offsetWidth; c.classList.add('play'); };
@@ -515,7 +548,7 @@ class Component extends DCLogic {
       const wire = steps && steps.querySelector('.rf-mwire');
       if (wire && wire.offsetParent !== null) {
         const r = steps.getBoundingClientRect();
-        const p = Math.max(0, Math.min(1, (vh * 0.62 - r.top) / Math.max(1, r.height)));
+        const p = this.isStill() ? 1 : Math.max(0, Math.min(1, (vh * 0.62 - r.top) / Math.max(1, r.height)));
         if (this._phoneProgress !== p) { wire.style.setProperty('--p', p.toFixed(4)); this._phoneProgress = p; }
       }
     };
@@ -572,9 +605,11 @@ class Component extends DCLogic {
         if (then) then();
       }, then ? 720 : 980);
     };
-    const open = (t) => {
-      const m = box(); if (!m || this._qOpen) return;
-      clearLater();
+    // Do the layout work before the click when a visitor approaches a CTA.
+    let prepared = null;
+    const prepare = (t) => {
+      const m = box();
+      if (!m || this._qOpen || prepared === t) return;
       m.classList.remove('nofit', 'in2', 'leave1', 'leave2', 'again', 'on', 'in', 'in1');
       // "Claim a founder spot" buttons get a matching greeting; the questions and the call are the same
       const fs = !!(t && /founder/i.test(t.getAttribute('aria-label') || t.textContent || ''));
@@ -591,7 +626,41 @@ class Component extends DCLogic {
       }
       const sc = m.querySelector('.rf-q-scroll'); if (sc) sc.scrollTop = 0;
       sync();
-      void m.offsetWidth;
+      prepared = t;
+    };
+    const cool = () => {
+      prepared = null;
+      const m = box();
+      if (m) { m.classList.remove('preparing'); m.removeAttribute('inert'); }
+    };
+    this._qWarm = (event) => {
+      const m = box(), link = event.currentTarget;
+      if (!m || this._qOpen || m.classList.contains('on') || this.isStill()) return;
+      prepare(link);
+      m.setAttribute('inert', '');
+      m.classList.add('preparing');
+      clearTimeout(this._coolTimer);
+      this._coolTimer = setTimeout(cool, 4000);
+    };
+    this._bookingLinks = document.querySelectorAll('a[href^="https://calendly.com/"]:not(.rf-q-go)');
+    for (const link of this._bookingLinks) {
+      link.addEventListener('pointerenter', this._qWarm);
+      link.addEventListener('focus', this._qWarm);
+    }
+    const open = (t) => {
+      const m = box(); if (!m || this._qOpen) return;
+      clearLater();
+      clearTimeout(this._coolTimer);
+      this._anchorStop();
+      this._smooth?.cancel();
+      const still = this.isStill();
+      if (prepared !== t || still) {
+        prepared = null;
+        prepare(t);
+        // Direct /call links also need a starting position for the transition.
+        void m.offsetWidth;
+      }
+      cool();
       this._qOpen = true;
       m.setAttribute('aria-hidden', 'false');
       m.classList.add('on', 'in', 'in1');
@@ -682,7 +751,7 @@ class Component extends DCLogic {
   }
   isStill() {
     const vh = window.innerHeight || 800;
-    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = this._reducedMotion.matches;
     return reduce || vh > 2400;
   }
   // highest y reached so far along a path made of M/L/C commands, at n+1 even steps of its length.
@@ -721,26 +790,16 @@ class Component extends DCLogic {
   }
   lineProgress(vh) {
     const steps = document.getElementById('rf-steps');
-    const path = document.getElementById('rf-line-path');
-    if (!steps || !path || !path.getTotalLength) return 1;
-    const pd = path.getAttribute('d');
-    if (!this._ys || this._ysD !== pd) {
-      this._ysD = pd;
-      this._ys = this.sampleYs(pd, 800);
-    }
-    const ys = this._ys, n = ys.length - 1;
-    const sec = document.getElementById('system');
-    const top = steps.getBoundingClientRect().top;
-    const left = sec ? sec.getBoundingClientRect().bottom - vh : 0;
-    const t0 = vh * 0.75 - ys[0];
-    const q = left <= 0 ? 1 : Math.max(0, Math.min(1, (t0 - top) / (t0 - top + left)));
-    const at = ys[0] + q * (ys[n] - ys[0]);
-    if (q >= 1) return 1;
-    if (at <= ys[0]) return 0;
-    if (at >= ys[n]) return 1;
-    let lo = 0, hi = n;
-    while (lo < hi) { const mid = (lo + hi) >> 1; if (ys[mid] >= at) hi = mid; else lo = mid + 1; }
-    return lo / n;
+    if (!steps || this._phoneLayout.matches) return 1;
+    const box = steps.getBoundingClientRect();
+    this._growthOutside = box.bottom < -48 || box.top > vh + 80;
+    const remaining = document.getElementById('system').getBoundingClientRect().bottom - vh;
+    if (remaining <= 0) return 1;
+    const distance = vh * 0.75 + 44 - box.top;
+    if (distance <= 0) return 0;
+    // Advance by distance along the wire. A loop crosses the same height
+    // several times, so looking up progress by its highest y creates a jump.
+    return distance / (distance + remaining);
   }
   measure() {
     const vh = window.innerHeight || 800;
@@ -754,9 +813,17 @@ class Component extends DCLogic {
     const rs = this._rs;
     let resT = 1;
     if (rs && !still) {
-      const at = vh * 0.68 - rs.rows.getBoundingClientRect().top;
+      const bounds = rs.rows.getBoundingClientRect();
+      rs.outside = bounds.bottom < -48 || bounds.top > vh + 100;
+      const at = vh * 0.68 - bounds.top;
       const ys = rs.ys, n = ys.length - 1;
-      if (at <= ys[0]) resT = 0;
+      if (rs.mobile && rs.parts.length === 3) {
+        const [entry, stem, exit] = rs.parts;
+        const { top, bottom, end } = rs.stem;
+        if (at < top) resT = entry.size * Math.max(0, (at + 60) / (top + 60));
+        else if (at <= bottom) resT = stem.start + stem.size * (at - top) / (bottom - top);
+        else resT = exit.start + exit.size * Math.min(1, (at - bottom) / (end - bottom));
+      } else if (at <= ys[0]) resT = 0;
       else if (at >= ys[n]) resT = 1;
       else { let lo = 0, hi = n; while (lo < hi) { const m = (lo + hi) >> 1; if (ys[m] >= at) hi = m; else lo = m + 1; } resT = lo / n; }
     }
@@ -796,10 +863,10 @@ class Component extends DCLogic {
     for (const el of show) el.classList.add('rf-in');
     this._lineTarget = lineT;
     this.animateLine(still);
-    if (rs && this._rs === rs) { rs.target = resT; if (rs.cur == null) rs.cur = resT; this.animateRes(rs); }
+    if (rs && this._rs === rs) { rs.target = resT; if (rs.cur == null) rs.cur = resT; this.animateRes(rs, still); }
     this.paintWords(still ? 1 : words);
     const s = this.state || {};
-    if (lw && lw !== s.lw) this._ys = null;
+
     if (still !== s.still || vh !== s.vh || lw !== s.lw) {
       this.setState({ still, vh, lw });
       requestAnimationFrame(() => { this._painted = null; this.measure(); });
@@ -811,7 +878,7 @@ class Component extends DCLogic {
     if (!rows || !svg) return null;
     const W = rows.offsetWidth, H = rows.offsetHeight;
     if (!W || !H) return null;
-    const key = W + 'x' + H + ':' + window.matchMedia('(max-width: 760px)').matches;
+    const key = W + 'x' + H + ':' + this._phoneLayout.matches + ':' + this.isStill();
     const prev = this._rsLast;
     if (prev && prev.key === key && prev.rows === rows) return prev;
     const off = (el) => {
@@ -831,7 +898,7 @@ class Component extends DCLogic {
     const f = (n) => Math.round(n * 10) / 10;
     const a = items[0];
     let d = `M${f(W / 2)} -74 C${f(W / 2)} -30 ${f(a.gx)} ${f(a.top - 60)} ${f(a.gx)} ${f(a.top - 10)} L${f(a.gx)} ${f(a.bottom)}`;
-    const stacked = window.matchMedia && window.matchMedia('(max-width: 760px)').matches;
+    const stacked = this._phoneLayout.matches;
     if (stacked) {
       // phones: every result reads text first, so the wire runs straight down the left edge with a node beside each heading
       const x = 9, z0 = items[items.length - 1];
@@ -873,26 +940,45 @@ class Component extends DCLogic {
     g.innerHTML = nodes.map(([x, y]) => `<circle cx="${f(x)}" cy="${f(y)}" r="9" fill="#0C3A2B" stroke="#D4DF35" stroke-width="3"></circle>`).join('')
       + `<circle cx="${f(endX)}" cy="${f(endY)}" r="${endR}" fill="#2E5A48"></circle>`;
     const ys = this.sampleYs(d, 600);
-    let parts;
-    try { parts = this.splitWire(line, d); }
-    catch {
-      // Retain the original path on browsers that cannot measure detached SVGs.
-      rows.querySelector('.rv-stretches')?.remove();
-      line.style.display = '';
-      parts = [{ path: line, start: 0, size: 1 }];
-    }
-    const v = { key, rows, line, parts, ys, nodes, circles: [...g.querySelectorAll('circle')], cur: null, raf: null };
+    const parts = this.wireParts(line, d);
+    const stem = { top: a.top - 8, bottom: z.bottom, end: endY };
+    const v = { key, rows, line, parts, ys, nodes, mobile: stacked, stem, circles: [...g.querySelectorAll('circle')], cur: null, raf: null };
     this._rsLast = v;
     return v;
   }
   // Keep completed stretches of the glowing SVG static. Only the stretch
   // containing the moving tip needs a new dash offset on each frame.
+  wireParts(line, d) {
+    try { return this.splitWire(line, d); }
+    catch {
+      // Keep the original SVG on engines unable to measure detached paths.
+      line.ownerSVGElement.parentNode.querySelector('.rv-stretches')?.remove();
+      line.style.display = '';
+      return [{ path: line, start: 0, size: 1 }];
+    }
+  }
   splitWire(line, d) {
     const svg = line.ownerSVGElement;
     const group = document.createElement('div');
     group.className = 'rv-stretches';
     group.setAttribute('aria-hidden', 'true');
     const parts = [];
+    // Bisect the large S-curves exactly at t=0.5. Smaller independent
+    // paint bounds keep the glow inexpensive at high device pixel ratios.
+    if (line.id === 'rf-line-path') {
+      let prev;
+      const mid = (a, b) => [(a[0]+b[0])/2, (a[1]+b[1])/2];
+      d = d.replace(/[MC][^MC]*/g, command => {
+        const xy = command.slice(1).trim().split(/\s+/).map(Number);
+        const start = prev;
+        prev = xy.slice(-2);
+        if (!start || Math.abs(prev[0]-start[0]) < 300) return command;
+        const a = xy.slice(0, 2), b = xy.slice(2, 4);
+        const p = mid(start,a), q = mid(a,b), r = mid(b,prev);
+        const u = mid(p,q), v = mid(q,r);
+        return 'C' + [...p,...u,...mid(u,v)].join(' ') + ' C' + [...v,...r,...prev].join(' ') + ' ';
+      });
+    }
     let point, length = 0;
     for (const command of d.match(/[MLC][^MLC]*/g)) {
       const xy = command.slice(1).trim().split(/\s+/).map(Number);
@@ -911,6 +997,8 @@ class Component extends DCLogic {
           const piece = document.createElementNS(svg.namespaceURI, 'svg');
           path = line.cloneNode(false);
           path.removeAttribute('class');
+          path.removeAttribute('id');
+          path.removeAttribute('data-wire');
           path.style.display = '';
           path.setAttribute('d', 'M' + x + ' ' + y + ' ' + command);
           size = path.getTotalLength();
@@ -924,7 +1012,10 @@ class Component extends DCLogic {
           piece.append(path);
           group.append(piece);
         }
-        parts.push({ path, start: length, size, straight });
+        const native = straight && this._phoneLayout.matches && !this.isStill() &&
+          CSS.supports('animation-timeline: view(block 68% 32%)');
+        if (native) path.classList.add('rv-follow');
+        parts.push({ path, start: length, size, straight, native });
         length += size;
       }
       point = xy.slice(-2);
@@ -937,21 +1028,32 @@ class Component extends DCLogic {
     }
     line.style.display = 'none';
     // Keep the original nodes on top, and the unfilled track behind the moving wire.
-    svg.before(group);
+    if (line.id === 'rf-line-path') svg.after(group);
+    else svg.before(group);
     for (const part of parts) { part.start /= length; part.size /= length; }
     return parts;
   }
-  animateRes(v) {
+  fillWire(parts, progress) {
+    for (const part of parts) {
+      if (part.native) continue;
+      const filled = Math.min(1, Math.max(0, (progress - part.start) / part.size));
+      if (part.filled === filled) continue;
+      if (!filled || !part.filled) part.path.style.visibility = filled ? 'visible' : 'hidden';
+      if (part.straight) part.path.style.transform = 'scaleY(' + filled + ')';
+      else if (filled) part.path.style.strokeDashoffset = String(1 - filled);
+      part.filled = filled;
+    }
+  }
+  animateRes(v, still) {
+    const direct = v.mobile || still || v.outside;
+    if (direct) {
+      if (v.raf) cancelAnimationFrame(v.raf);
+      v.raf = null;
+      v.cur = v.target;
+    }
     if (v.raf || (v.drawn === v.cur && v.cur === v.target)) return;
     const paint = () => {
-      for (const part of v.parts) {
-        const filled = Math.min(1, Math.max(0, (v.cur - part.start) / part.size));
-        if (part.filled === filled) continue;
-        if (!filled || !part.filled) part.path.style.visibility = filled ? 'visible' : 'hidden';
-        if (part.straight) part.path.style.transform = 'scaleY(' + filled + ')';
-        else if (filled) part.path.style.strokeDashoffset = String(1 - filled);
-        part.filled = filled;
-      }
+      this.fillWire(v.parts, v.cur);
       const y = v.ys[Math.round(v.cur * (v.ys.length - 1))];
       v.nodes.forEach(([, ny], i) => {
         const on = y >= ny - 2;
@@ -1002,7 +1104,7 @@ class Component extends DCLogic {
     const vh = s.vh || 800;
     const text = "We run Amazon ads so good that our very first brand hit record-high profit. Now we're taking on 4 more brands.";
     const lw = s.lw || 1280;
-    const gap = still ? 140 : Math.round(Math.min(420, Math.max(300, vh * 0.45)));
+    const gap = still && vh > 2400 ? 140 : Math.round(Math.min(420, Math.max(300, vh * 0.45)));
     const tops = [0, 1, 2, 3, 4, 5, 6].map((i) => 100 + i * gap);
     const last = tops[6];
     const endTop = last + Math.max(90, Math.round(gap * 0.4));
