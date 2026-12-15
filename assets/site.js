@@ -585,7 +585,16 @@ class Component extends DCLogic {
       if (go) {
         go.classList.toggle('ready', a.ok);
         go.setAttribute('aria-disabled', a.ok ? 'false' : 'true');
-        go.setAttribute('href', tracked(CAL + '?a1=' + encodeURIComponent(a.brand) + '&a2=' + encodeURIComponent(a.mk.join(', ')) + '&a3=' + encodeURIComponent(a.sales)));
+        const booking = new URL(tracked(CAL));
+        booking.searchParams.set('a1', a.brand);
+        booking.searchParams.set('a2', a.mk.join(', '));
+        booking.searchParams.set('a3', a.sales);
+        // Keep inbound attribution intact. Only tag this particular booking.
+        if (m.classList.contains('breakdown')) {
+          const key = ['utm_content', 'utm_term'].find(k => !booking.searchParams.has(k));
+          if (key) booking.searchParams.set(key, 'amazon-ads-breakdown');
+        }
+        go.href = booking.href;
         const gl = go.querySelector('.rf-q-gl');
         const txt = a.ok ? 'See available times' : left + (left === 1 ? ' question left' : ' questions left');
         if (gl && gl.textContent !== txt) { gl.textContent = txt; gl.classList.remove('swap'); void gl.offsetWidth; gl.classList.add('swap'); }
@@ -613,9 +622,12 @@ class Component extends DCLogic {
       m.classList.remove('nofit', 'in2', 'leave1', 'leave2', 'again', 'on', 'in', 'in1');
       // "Claim a founder spot" buttons get a matching greeting; the questions and the call are the same
       const fs = !!(t && /founder/i.test(t.getAttribute('aria-label') || t.textContent || ''));
+      const breakdown = !!t?.hasAttribute('data-breakdown');
+      m.classList.toggle('breakdown', breakdown);
       m.classList.toggle('fs', fs);
-      const sh = m.querySelector('.rf-q-sheet'); if (sh) sh.setAttribute('aria-labelledby', fs ? 'rf-q-t2' : 'rf-q-t');
-      const still = this.isStill();
+      const sh = m.querySelector('.rf-q-sheet'); if (sh) sh.setAttribute('aria-labelledby', breakdown ? 'rf-q-t3' : fs ? 'rf-q-t2' : 'rf-q-t');
+      // On a reduced-motion phone use the viewport-sized sheet with CSS transitions disabled.
+      const still = this.isStill() && (!breakdown || window.innerHeight > 2400);
       m.classList.toggle('pin', still);
       if (still && t) {
         // the still page is one tall frame: show the page as a panel next to the button that was clicked
@@ -642,7 +654,7 @@ class Component extends DCLogic {
       clearTimeout(this._coolTimer);
       this._coolTimer = setTimeout(cool, 4000);
     };
-    this._bookingLinks = document.querySelectorAll('a[href^="https://calendly.com/"]:not(.rf-q-go)');
+    this._bookingLinks = document.querySelectorAll('a[data-breakdown], a[href^="https://calendly.com/"]:not(.rf-q-go)');
     for (const link of this._bookingLinks) {
       link.addEventListener('pointerenter', this._qWarm);
       link.addEventListener('focus', this._qWarm);
@@ -704,7 +716,7 @@ class Component extends DCLogic {
       if (!e.target.closest) return;
       const m = box(); if (!m) return;
       const a = e.target.closest('a');
-      if (a && !m.contains(a) && /calendly\.com/.test(a.getAttribute('href') || '')) {
+      if (a && !m.contains(a) && (a.hasAttribute('data-breakdown') || /calendly\.com/.test(a.getAttribute('href') || ''))) {
         e.preventDefault();
         if (a.closest('#rf-chat') && this._chatSetOpen) this._chatSetOpen(false);
         open(a);
@@ -1154,5 +1166,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const page = new Component();
   page.setState({});
   page.componentDidMount();
-  if (query.get('call') === '1') document.querySelector('header a[href^="https://calendly.com/"]').click();
+  if (document.body.hasAttribute('data-open-breakdown')) document.querySelector('a[data-breakdown]').click();
+  else if (query.get('call') === '1') document.querySelector('header a[href^="https://calendly.com/"]').click();
 });

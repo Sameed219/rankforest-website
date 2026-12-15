@@ -83,6 +83,7 @@ summary::-webkit-details-marker{display:none}
 .rf-js [data-rv-d="2"]{transition-delay:.24s}
 .rf-js [data-rv-d="3"]{transition-delay:.36s}
 .rf-js [data-rv-d="4"]{transition-delay:.48s}
+.rf-js #faq [data-rv-d="5"]{transition-delay:.60s}
 @media (max-width:760px){
 .rf-steps{height:auto!important;display:flex;flex-direction:column;gap:40px;border-left:3px solid #D4DF35;padding-left:28px}
 #rf-steps>.rv-stretches,.rf-line,.rf-dot,.rf-nav{display:none!important}
@@ -151,10 +152,12 @@ header.rf-drop>a[aria-label="Rank Forest home"]{font-size:17px!important}
 @media (prefers-reduced-motion:no-preference) and (max-height:2400px){.rf-hero{min-height:max(640px,100vh)!important;min-height:max(640px,100svh)!important}.rf-hero-in{justify-content:center;padding-top:0!important}}
 @media (prefers-reduced-motion:no-preference) and (max-height:2400px) and (max-width:760px){.rf-hero-in{padding-top:72px!important}}
 @media (max-width:760px){.rf-hero{padding-bottom:64px!important}.rf-hero h1{font-size:clamp(38px,10.6vw,48px)!important}.rf-hero-in>p{font-size:17px!important}.rf-hero-cta{flex-direction:column;align-items:stretch!important;width:100%;max-width:340px}.rf-hero-cta>a{justify-content:center}.rf-fc{padding:32px 24px 0!important;gap:28px!important}.rf-fc-ill{flex:1 1 100%!important;max-width:none!important;align-self:stretch!important;margin-bottom:-24px!important;transform:rotate(-2deg)!important}}
-.rf-chat-tip{position:absolute;right:72px;bottom:9px;padding:11px 16px;border:0;border-radius:14px;background:#0B3024;color:#ffffff;font:inherit;font-size:14.5px;font-weight:600;line-height:1.3;white-space:nowrap;cursor:pointer;box-shadow:0 10px 24px rgba(4,24,17,0.25);opacity:0;visibility:hidden;transform:translateX(10px) scale(.96);transform-origin:right center;transition:opacity .3s ease,transform .45s cubic-bezier(.65,0,.35,1),visibility 0s linear .45s}.rf-chat-tip.on{opacity:1;visibility:visible;transform:none;transition:opacity .4s ease,transform .7s cubic-bezier(.16,1,.3,1),visibility 0s}.rf-chat.open .rf-chat-tip{opacity:0;visibility:hidden}.rf-q-t2,.rf-q-s2{display:none}.rf-q.fs .rf-q-t1,.rf-q.fs .rf-q-s1{display:none}.rf-q.fs .rf-q-t2,.rf-q.fs .rf-q-s2{display:block}.rf-close-msg{position:relative;display:inline-block;padding:6px 0;font-size:16px;font-weight:600;color:#ffffff;text-decoration:none}.rf-close-msg:hover{opacity:1}.rf-close-msg::after{content:"";position:absolute;left:0;right:0;bottom:2px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:right center;transition:transform .6s cubic-bezier(.65,0,.35,1);will-change:transform}@media (hover:hover){.rf-close-msg:hover::after{transform:scaleX(1);transform-origin:left center}}@media (max-width:760px){.rf-close-cta{flex-direction:column;gap:14px!important}.rf-close-msg{font-size:15px;font-weight:500;color:rgba(255,255,255,0.75)}.rf-close-msg::after{transform:scaleX(1);opacity:.35}}
+.rf-chat-tip{position:absolute;right:72px;bottom:9px;padding:11px 16px;border:0;border-radius:14px;background:#0B3024;color:#ffffff;font:inherit;font-size:14.5px;font-weight:600;line-height:1.3;white-space:nowrap;cursor:pointer;box-shadow:0 10px 24px rgba(4,24,17,0.25);opacity:0;visibility:hidden;transform:translateX(10px) scale(.96);transform-origin:right center;transition:opacity .3s ease,transform .45s cubic-bezier(.65,0,.35,1),visibility 0s linear .45s}.rf-chat-tip.on{opacity:1;visibility:visible;transform:none;transition:opacity .4s ease,transform .7s cubic-bezier(.16,1,.3,1),visibility 0s}.rf-chat.open .rf-chat-tip{opacity:0;visibility:hidden}.rf-q-t2,.rf-q-s2,.rf-q-t3,.rf-q-s3{display:none}
+.rf-q.breakdown .rf-q-t1,.rf-q.breakdown .rf-q-s1{display:none}
+.rf-q.breakdown .rf-q-t3,.rf-q.breakdown .rf-q-s3{display:block}.rf-q.fs .rf-q-t1,.rf-q.fs .rf-q-s1{display:none}.rf-q.fs .rf-q-t2,.rf-q.fs .rf-q-s2{display:block}.rf-close-msg{position:relative;display:inline-block;padding:6px 0;font-size:16px;font-weight:600;color:#ffffff;text-decoration:none}.rf-close-msg:hover{opacity:1}.rf-close-msg::after{content:"";position:absolute;left:0;right:0;bottom:2px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:right center;transition:transform .6s cubic-bezier(.65,0,.35,1);will-change:transform}@media (hover:hover){.rf-close-msg:hover::after{transform:scaleX(1);transform-origin:left center}}@media (max-width:760px){.rf-close-cta{flex-direction:column;gap:14px!important}.rf-close-msg{font-size:15px;font-weight:500;color:rgba(255,255,255,0.75)}.rf-close-msg::after{transform:scaleX(1);opacity:.35}}
 @media (max-width:760px){.rf-chat-tip{right:6px;bottom:4px;transform:translateY(8px) scale(.96);transform-origin:bottom right}.rf-glow{background-image:radial-gradient(120% 20% at 50% 100%, rgba(222,232,90,0.8) 0%, rgba(212,223,53,0) 100%), radial-gradient(190% 34% at 50% 100%, rgba(120,210,160,0.5) 0%, rgba(120,210,160,0) 100%), radial-gradient(260% 60% at 50% 100%, rgba(31,120,88,0.7) 0%, rgba(31,120,88,0) 100%)!important}}
 </style>
-<script defer src="/assets/site.js?v=wire3"></script>
+<script defer src="/assets/site.js?v=breakdown1"></script>
 <style>
 @media (prefers-reduced-motion: no-preference) {
   .rf-q:is(.preparing,.on):not(.pin) .rf-q-dim { will-change: opacity; }
@@ -181,6 +184,28 @@ button.slk{appearance:none;border:0;margin:0;text-align:left;font:inherit;justif
  #rf-steps .rf-step[style*="right: calc"]{right:calc(70% + var(--step-gap))!important}
  #rf-steps .rf-dot[data-rv] svg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(200px,calc(2 * var(--step-gap)));height:auto}
  #rf-steps .rf-step h3{font-size:clamp(23px,2.8vw,28px)!important}
+}
+</style>
+<style>
+#offer > div { container-type:inline-size }
+.rf-free-body { display:flex; flex-direction:column; gap:22px }
+.rf-pc-free > div:first-child > div:last-child { text-wrap:balance }
+/* Share rows only when the two 380px cards fit side by side. */
+@supports (grid-template-rows:subgrid) {
+  @container (min-width:796px) {
+    .rf-plans { display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:22px!important }
+    .rf-plans > div { display:grid!important; grid-template-rows:subgrid; grid-row:1 / span 7 }
+    .rf-pc-free { grid-column:1; padding-block:0 36px!important }
+    .rf-pc-f { grid-column:2 }
+    .rf-pc-free > div:first-child, .rf-pc-f > div:nth-child(2) { display:contents }
+    .rf-pc-free > div:nth-child(2), .rf-pc-f > div:nth-child(3) { grid-row:4 }
+    .rf-pc-free > div:nth-child(3), .rf-pc-f > div:nth-child(4) { grid-row:5 }
+    .rf-free-body, .rf-pc-f > div:nth-child(5) { grid-row:6 }
+    .rf-pc-free > a, .rf-pc-f > div:last-child { grid-row:7 }
+    .rf-pc-free > div:first-child > div:first-child, .rf-pc-f > div:nth-child(2) > div:first-child { grid-row:2; margin-top:14px }
+    .rf-pc-free > div:first-child > div:last-child, .rf-pc-f > div:nth-child(2) > div:last-child { grid-row:3; margin-top:-16px!important }
+    .rf-pc-f .rf-lime { border:1.5px solid transparent }
+  }
 }
 </style>
 <meta property="og:url" content="https://www.rankforest.co/results">
@@ -418,21 +443,21 @@ button.slk{appearance:none;border:0;margin:0;text-align:left;font:inherit;justif
 <p style="margin: 0; text-wrap: balance; max-width: 720px; font-size: 18px; line-height: 1.6; color: #4F5F58">Start with a free 15-minute call. If we're a fit, we start at founder pricing.</p>
 </div>
 
-<div style="display: flex; flex-wrap: wrap; gap: 12px; padding: 12px; border-radius: 36px; background: #EEF2EF">
+<div class="rf-plans" style="display: flex; flex-wrap: wrap; gap: 12px; padding: 12px; border-radius: 36px; background: #EEF2EF">
 
 <div class="rf-pc-free" data-rv="" style="flex: 1 1 380px; box-sizing: border-box; padding: 80px 40px 40px; border-radius: 28px; display: flex; flex-direction: column; gap: 22px; color: #0C2A1F">
 <div>
-<div style="font-size: 26px; font-weight: 600; letter-spacing: -0.015em">Free 15-minute call</div>
-<div style="margin-top: 6px; font-size: 15px; color: #4F5F58">A quick look at your ads, before you pay anything.</div>
+<div style="font-size: 26px; font-weight: 600; letter-spacing: -0.015em">Free Amazon Ads Breakdown</div>
+<div style="margin-top: 6px; font-size: 15px; color: #4F5F58">Yours to keep, whether you work with us or not.</div>
 </div>
-<div><div style="font-size: 64px; line-height: 1; font-weight: 600; letter-spacing: -0.04em">$0</div><div style="margin-top: 10px; font-size: 15px; font-weight: 600; color: #1F6B4F">No account access needed.</div></div>
+<div><div style="font-size: 64px; line-height: 1; font-weight: 600; letter-spacing: -0.04em">$0</div><div style="margin-top: 10px; font-size: 15px; font-weight: 600; color: #1F6B4F">Starts with a 15-minute call.</div></div>
 <div style="height: 1px; background: #D8E0DA"></div>
-<div style="display: flex; flex-direction: column; gap: 12px">
+<div class="rf-free-body"><div style="display: flex; flex-direction: column; gap: 12px">
 <div style="font-size: 15px; font-weight: 600">What you get:</div>
-<div style="display: flex; gap: 10px; font-size: 15px; line-height: 1.5; color: #33453D"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1F6B4F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><path d="M20 6 9 17l-5-5"></path></svg><span>We look at your ads together</span></div><div style="display: flex; gap: 10px; font-size: 15px; line-height: 1.5; color: #33453D"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1F6B4F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><path d="M20 6 9 17l-5-5"></path></svg><span>At least one thing you can fix this week</span></div><div style="display: flex; gap: 10px; font-size: 15px; line-height: 1.5; color: #33453D"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1F6B4F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><path d="M20 6 9 17l-5-5"></path></svg><span>An honest answer on whether we're a fit</span></div><div style="display: flex; gap: 10px; font-size: 15px; line-height: 1.5; color: #33453D"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1F6B4F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><path d="M20 6 9 17l-5-5"></path></svg><span>A free growth plan if we are</span></div>
+<div style="display: flex; gap: 10px; font-size: 15px; line-height: 1.5; color: #33453D"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1F6B4F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><path d="M20 6 9 17l-5-5"></path></svg><span>Where your ad budget is being wasted</span></div><div style="display: flex; gap: 10px; font-size: 15px; line-height: 1.5; color: #33453D"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1F6B4F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><path d="M20 6 9 17l-5-5"></path></svg><span>Which products deserve more or less investment</span></div><div style="display: flex; gap: 10px; font-size: 15px; line-height: 1.5; color: #33453D"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1F6B4F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><path d="M20 6 9 17l-5-5"></path></svg><span>Where you could be missing profitable sales</span></div><div style="display: flex; gap: 10px; font-size: 15px; line-height: 1.5; color: #33453D"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1F6B4F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><path d="M20 6 9 17l-5-5"></path></svg><span>A personal walkthrough of what we'd change and why</span></div>
 </div>
-<p style="margin: 0; font-size: 14px; line-height: 1.6; color: #4F5F58">We only take on brands where we see room to grow. This is how we check.</p>
-<a class="rf-roll rf-outl" aria-label="Book a free call" href="https://calendly.com/sameed-rankforest/discovery-call" target="_blank" rel="noopener" style="margin-top: auto; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 16px 24px; border-radius: 999px; border: 1.5px solid #0B3024; color: #0B3024; font-size: 16px; font-weight: 600"><span class="rf-rl" aria-hidden="true"><span>Book a free call</span><span>Book a free call</span></span></a>
+<p style="margin: 0; font-size: 14px; line-height: 1.6; color: #4F5F58">We'll need access to your advertising account after our first call to prepare your breakdown.</p></div>
+<a class="rf-roll rf-outl" aria-label="Get my free breakdown" href="/breakdown" data-breakdown style="margin-top: auto; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 16px 24px; border-radius: 999px; border: 1.5px solid #0B3024; color: #0B3024; font-size: 16px; font-weight: 600"><span class="rf-rl" aria-hidden="true"><span>Get my free breakdown</span><span>Get my free breakdown</span></span></a>
 </div>
 
 <div class="rf-pc-f" data-rv="" data-rv-d="1" style="flex: 1 1 380px; box-sizing: border-box; overflow: hidden; padding: 0 40px 36px; border-radius: 28px; background: linear-gradient(180deg, #D4DF35 0, #D4DF35 32px, #0B3024 32px); color: #ffffff; display: flex; flex-direction: column; gap: 22px; box-shadow: 0 20px 50px rgba(11,48,36,0.25)">
@@ -474,6 +499,7 @@ button.slk{appearance:none;border:0;margin:0;text-align:left;font:inherit;justif
 <details data-rv="" data-rv-d="2" style="border-top: 1px solid #DCE3DD; padding: 22px 0"><summary style="cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 16px; font-size: 20px; font-weight: 500; color: #0C2A1F">Do I need to sign a contract?<span aria-hidden="true" style="color: #1F6B4F">+</span></summary><p style="margin: 14px 0 0; font-size: 17px; line-height: 1.65; color: #4F5F58">No. You pay month to month and can cancel anytime. The refund is for brands that stay the full 90 days, since that's how long it takes for the profit growth to show.</p></details>
 <details data-rv="" data-rv-d="3" style="border-top: 1px solid #DCE3DD; padding: 22px 0"><summary style="cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 16px; font-size: 20px; font-weight: 500; color: #0C2A1F">Will the price go up later?<span aria-hidden="true" style="color: #1F6B4F">+</span></summary><p style="margin: 14px 0 0; font-size: 17px; line-height: 1.65; color: #4F5F58">Only if we both agree. After 3 months, if your profit has grown, we review your fee based on your account's size, and smaller accounts can stay at $500.</p></details>
 <details data-rv="" data-rv-d="4" style="border-top: 1px solid #DCE3DD; padding: 22px 0"><summary style="cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 16px; font-size: 20px; font-weight: 500; color: #0C2A1F">How soon will I see results?<span aria-hidden="true" style="color: #1F6B4F">+</span></summary><p style="margin: 14px 0 0; font-size: 17px; line-height: 1.65; color: #4F5F58">You'll usually see wasted spend come down in the first few weeks. Real profit growth takes around 90 days.</p></details>
+<details data-rv="" data-rv-d="5" style="border-top: 1px solid #DCE3DD; padding: 22px 0"><summary style="cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 16px; font-size: 20px; font-weight: 500; color: #0C2A1F">What happens during the free Amazon ads breakdown?<span aria-hidden="true" style="color: #1F6B4F">+</span></summary><p style="margin: 14px 0 0; font-size: 17px; line-height: 1.65; color: #4F5F58">We start with a 15-minute call to understand your business, goals and current challenges. We'll then review your advertising account and prepare a personalized breakdown. On a second call, we'll walk you through what we found, what we'd change and why.</p></details>
 </div>
 </div>
 </section>
@@ -541,8 +567,10 @@ button.slk{appearance:none;border:0;margin:0;text-align:left;font:inherit;justif
 <div class="rf-q-v1"><div class="rf-q-col">
 <h2 class="rf-q-t rf-q-t1" id="rf-q-t"><span class="rf-q-a rf-q-w" style="--k: 0">Looking</span> <span class="rf-q-a rf-q-w" style="--k: 1">forward</span> <span class="rf-q-a rf-q-w" style="--k: 2">to</span> <span class="rf-q-a rf-q-w" style="--k: 3">meeting</span> <span class="rf-q-a rf-q-w" style="--k: 4">you.</span></h2>
 <h2 class="rf-q-t rf-q-t2" id="rf-q-t2"><span class="rf-q-a rf-q-w" style="--k: 0">Good</span> <span class="rf-q-a rf-q-w" style="--k: 1">timing.</span><br><span class="rf-q-a rf-q-w" style="--k: 2">Founder</span> <span class="rf-q-a rf-q-w" style="--k: 3">spots</span> <span class="rf-q-a rf-q-w" style="--k: 4">are</span> <span class="rf-q-a rf-q-w" style="--k: 5">still</span> <span class="rf-q-a rf-q-w" style="--k: 6">open.</span></h2>
+<h2 class="rf-q-t rf-q-t3" id="rf-q-t3"><span class="rf-q-a rf-q-w" style="--k: 0">Let's</span> <span class="rf-q-a rf-q-w" style="--k: 1">talk</span> <span class="rf-q-a rf-q-w" style="--k: 2">about</span> <span class="rf-q-a rf-q-w" style="--k: 3">what's</span> <span class="rf-q-a rf-q-w" style="--k: 4">holding</span> <span class="rf-q-a rf-q-w" style="--k: 5">you</span> <span class="rf-q-a rf-q-w" style="--k: 6">back.</span></h2>
 <p class="rf-q-s rf-q-a rf-q-s1" style="--k: 6">Three quick questions, then pick a time for your free 15-minute call.</p>
 <p class="rf-q-s rf-q-a rf-q-s2" style="--k: 8">Three quick questions, then pick a time for your free 15-minute call.</p>
+<p class="rf-q-s rf-q-a rf-q-s3" style="--k: 8">Three quick questions, then pick a time for a 15-minute call. We'll get to know your business before we break down your ads.</p>
 <form class="rf-q-form" action="#" novalidate="">
 <div class="rf-q-row rf-q-a" data-q="brand" style="--k: 8"><label class="rf-q-l" for="rf-q-brand"><span>Amazon brand name</span><span class="rf-q-ok" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="#0B3024" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.2l2.4 2.3 4.6-4.8"></path></svg></span></label><div class="rf-q-ans"><span class="rf-q-line"><input class="rf-q-in" id="rf-q-brand" name="q-brand" type="text" autocomplete="organization"><span class="rf-q-ul"></span></span></div></div>
 <div class="rf-q-row rf-q-a" data-q="mk" style="--k: 9" role="group" aria-labelledby="rf-q-l2"><div class="rf-q-l" id="rf-q-l2"><span>Marketplaces you sell on</span><span class="rf-q-ok" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="#0B3024" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.2l2.4 2.3 4.6-4.8"></path></svg></span></div><div class="rf-q-ans"><div class="rf-q-cs"><label class="rf-q-c"><input type="checkbox" name="q-mk" value="US"><span>US</span></label><label class="rf-q-c"><input type="checkbox" name="q-mk" value="UK"><span>UK</span></label><label class="rf-q-c"><input type="checkbox" name="q-mk" value="Germany"><span>Germany</span></label><label class="rf-q-c"><input type="checkbox" name="q-mk" value="France"><span>France</span></label><label class="rf-q-c"><input type="checkbox" name="q-mk" value="Italy"><span>Italy</span></label><label class="rf-q-c"><input type="checkbox" name="q-mk" value="Other"><span>Other</span></label></div></div></div>
