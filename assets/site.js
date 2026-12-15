@@ -47,8 +47,19 @@ class Component extends DCLogic {
     };
     window.addEventListener('scroll', this._tick, { passive: true });
     window.addEventListener('resize', this._tick);
-    this._resRebuild = () => { this._rs = null; this._tick(); };
+    this._resRebuild = () => {
+      this._nextReveal = null;
+      if (this._rs) { cancelAnimationFrame(this._rs.raf); this._rs.raf = null; }
+      this._rs = null;
+      this._tick();
+    };
     window.addEventListener('resize', this._resRebuild);
+    if (window.ResizeObserver) {
+      this._rowSize = new ResizeObserver(this._resRebuild);
+      this._rowSize.observe(document.getElementById('rs-rows'));
+      this._layoutSize = new ResizeObserver(() => { this._nextReveal = null; this._tick(); });
+      this._layoutSize.observe(document.querySelector('.rf-root'));
+    }
     this._t3 = setTimeout(this._resRebuild, 600);
     this._t4 = setTimeout(this._resRebuild, 1800);
     this.setupSmooth();
@@ -67,6 +78,8 @@ class Component extends DCLogic {
     this._t = setTimeout(() => this.measure(), 500);
   }
   componentWillUnmount() {
+    if (this._rowSize) this._rowSize.disconnect();
+    if (this._layoutSize) this._layoutSize.disconnect();
     if (this._popIO) this._popIO.disconnect();
     if (this._pbIO) this._pbIO.disconnect();
     document.removeEventListener('click', this._chatClick);
@@ -86,7 +99,7 @@ class Component extends DCLogic {
     document.removeEventListener('submit', this._qSubmit);
     window.removeEventListener('keydown', this._qKey);
     (this._qTs || []).forEach(clearTimeout);
-    window.removeEventListener('touchmove', this._qTouch);
+    for (const panel of this._touchPanels) panel.removeEventListener('touchmove', this._qTouch);
     if (this._pbOver) document.removeEventListener('mouseover', this._pbOver);
     clearTimeout(this._popT); clearTimeout(this._popT2);
     window.removeEventListener('scroll', this._tick);
@@ -262,6 +275,7 @@ class Component extends DCLogic {
       st.raf = st.cur !== st.target ? requestAnimationFrame(step) : null;
     };
     const onWheel = (e) => {
+      if (e.target.closest && e.target.closest('.rf-chat-panel')) return;
       if (this._qHold && this._qHold(e)) return;
       if (e.ctrlKey || e.defaultPrevented || this._lb || this.isStill()) return;
       if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
@@ -306,7 +320,7 @@ class Component extends DCLogic {
       return;
     }
     if (this._lineCur == null) { this._lineCur = this._lineTarget; paint(this._lineCur); }
-    if (this._lineRaf) return;
+    if (this._lineRaf || this._lineCur === this._lineTarget) return;
     const tick = () => {
       const t = this._lineTarget;
       let v = this._lineCur + (t - this._lineCur) * 0.07;
@@ -502,7 +516,7 @@ class Component extends DCLogic {
       if (wire && wire.offsetParent !== null) {
         const r = steps.getBoundingClientRect();
         const p = Math.max(0, Math.min(1, (vh * 0.62 - r.top) / Math.max(1, r.height)));
-        wire.style.setProperty('--p', p.toFixed(4));
+        if (this._phoneProgress !== p) { wire.style.setProperty('--p', p.toFixed(4)); this._phoneProgress = p; }
       }
     };
     this._barUpd = () => { if (!this._barRaf) this._barRaf = requestAnimationFrame(upd); };
@@ -657,7 +671,9 @@ class Component extends DCLogic {
       return true;
     };
     this._qTouch = (e) => { this._qHold(e); };
-    window.addEventListener('touchmove', this._qTouch, { passive: false });
+    // Only the two full-screen overlays need to intercept touch scrolling.
+    this._touchPanels = document.querySelectorAll('#rf-menu, #rf-q');
+    for (const panel of this._touchPanels) panel.addEventListener('touchmove', this._qTouch, { passive: false });
     document.addEventListener('click', this._qClick);
     document.addEventListener('input', this._qInput);
     document.addEventListener('change', this._qInput);
@@ -747,9 +763,14 @@ class Component extends DCLogic {
     const stepsEl = document.getElementById('rf-steps');
     const lw = stepsEl ? Math.round(stepsEl.clientWidth) : 1280;
     const show = [];
-    if (root && !still && this._rvReady) {
+    // Only rescan pending reveals when the next one can enter the viewport.
+    const edge = window.scrollY + vh * 0.9;
+    if (root && !still && this._rvReady && (this._nextReveal == null || edge >= this._nextReveal)) {
+      this._nextReveal = Infinity;
       for (const el of root.querySelectorAll('[data-rv]:not(.rf-in)')) {
-        if (el.getBoundingClientRect().top < vh * 0.9) show.push(el);
+        const top = el.getBoundingClientRect().top + window.scrollY;
+        if (top < edge) show.push(el);
+        else this._nextReveal = Math.min(this._nextReveal, top);
       }
     }
     let words = 1;
@@ -790,7 +811,7 @@ class Component extends DCLogic {
     if (!rows || !svg) return null;
     const W = rows.offsetWidth, H = rows.offsetHeight;
     if (!W || !H) return null;
-    const key = W + 'x' + H;
+    const key = W + 'x' + H + ':' + window.matchMedia('(max-width: 760px)').matches;
     const prev = this._rsLast;
     if (prev && prev.key === key && prev.rows === rows) return prev;
     const off = (el) => {
@@ -842,7 +863,9 @@ class Component extends DCLogic {
       d += ` C${f(z.gx)} ${f(z.bottom + 60)} ${f(W / 2)} ${f(endY - 50)} ${f(W / 2)} ${f(endY)}`;
     }
     svg.setAttribute('viewBox', `0 0 ${f(W)} ${f(H)}`);
-    svg.querySelector('.rv-bg').setAttribute('d', d);
+    const track = document.getElementById('rs-track') || svg;
+    track.setAttribute('viewBox', svg.getAttribute('viewBox'));
+    track.querySelector('.rv-bg').setAttribute('d', d);
     const line = svg.querySelector('.rv-line');
     line.setAttribute('d', d);
     const nodes = items.map((it) => [it.gx, it.ny]);
@@ -850,31 +873,113 @@ class Component extends DCLogic {
     g.innerHTML = nodes.map(([x, y]) => `<circle cx="${f(x)}" cy="${f(y)}" r="9" fill="#0C3A2B" stroke="#D4DF35" stroke-width="3"></circle>`).join('')
       + `<circle cx="${f(endX)}" cy="${f(endY)}" r="${endR}" fill="#2E5A48"></circle>`;
     const ys = this.sampleYs(d, 600);
-    const v = { key, rows, line, ys, nodes, circles: [...g.querySelectorAll('circle')], cur: null, raf: null };
+    let parts;
+    try { parts = this.splitWire(line, d); }
+    catch {
+      // Retain the original path on browsers that cannot measure detached SVGs.
+      rows.querySelector('.rv-stretches')?.remove();
+      line.style.display = '';
+      parts = [{ path: line, start: 0, size: 1 }];
+    }
+    const v = { key, rows, line, parts, ys, nodes, circles: [...g.querySelectorAll('circle')], cur: null, raf: null };
     this._rsLast = v;
     return v;
   }
+  // Keep completed stretches of the glowing SVG static. Only the stretch
+  // containing the moving tip needs a new dash offset on each frame.
+  splitWire(line, d) {
+    const svg = line.ownerSVGElement;
+    const group = document.createElement('div');
+    group.className = 'rv-stretches';
+    group.setAttribute('aria-hidden', 'true');
+    const parts = [];
+    let point, length = 0;
+    for (const command of d.match(/[MLC][^MLC]*/g)) {
+      const xy = command.slice(1).trim().split(/\s+/).map(Number);
+      if (command[0] !== 'M') {
+        const [x, y] = point;
+        const straight = command[0] === 'L' && xy[0] === x && xy[1] > y;
+        let path, size;
+        if (straight) {
+          // A narrow composited strip keeps long vertical runs cheap on phones.
+          path = document.createElement('div');
+          size = xy[1] - y;
+          path.className = 'rv-upright';
+          Object.assign(path.style, { left: (x - 3.5) + 'px', top: y + 'px', height: size + 'px' });
+          group.append(path);
+        } else {
+          const piece = document.createElementNS(svg.namespaceURI, 'svg');
+          path = line.cloneNode(false);
+          path.removeAttribute('class');
+          path.style.display = '';
+          path.setAttribute('d', 'M' + x + ' ' + y + ' ' + command);
+          size = path.getTotalLength();
+          // Limit each curve's paint area to its own control points and glow.
+          const xs = [x], ys = [y];
+          for (let i = 0; i < xy.length; i += 2) { xs.push(xy[i]); ys.push(xy[i+1]); }
+          const l = Math.floor(Math.min(...xs)) - 24, t = Math.floor(Math.min(...ys)) - 24;
+          const w = Math.ceil(Math.max(...xs)) - l + 24, h = Math.ceil(Math.max(...ys)) - t + 24;
+          piece.setAttribute('viewBox', [l, t, w, h].join(' '));
+          Object.assign(piece.style, {position:'absolute', left:l+'px', top:t+'px', width:w+'px', height:h+'px'});
+          piece.append(path);
+          group.append(piece);
+        }
+        parts.push({ path, start: length, size, straight });
+        length += size;
+      }
+      point = xy.slice(-2);
+    }
+    const old = svg.parentNode.querySelector('.rv-stretches');
+    if (old) old.remove();
+    if (!length || parts.some(part => !part.size)) {
+      line.style.display = '';
+      return [{ path: line, start: 0, size: 1 }];
+    }
+    line.style.display = 'none';
+    // Keep the original nodes on top, and the unfilled track behind the moving wire.
+    svg.before(group);
+    for (const part of parts) { part.start /= length; part.size /= length; }
+    return parts;
+  }
   animateRes(v) {
-    if (v.raf) return;
+    if (v.raf || (v.drawn === v.cur && v.cur === v.target)) return;
     const paint = () => {
-      v.line.style.strokeDashoffset = String(1 - v.cur);
+      for (const part of v.parts) {
+        const filled = Math.min(1, Math.max(0, (v.cur - part.start) / part.size));
+        if (part.filled === filled) continue;
+        if (!filled || !part.filled) part.path.style.visibility = filled ? 'visible' : 'hidden';
+        if (part.straight) part.path.style.transform = 'scaleY(' + filled + ')';
+        else if (filled) part.path.style.strokeDashoffset = String(1 - filled);
+        part.filled = filled;
+      }
       const y = v.ys[Math.round(v.cur * (v.ys.length - 1))];
       v.nodes.forEach(([, ny], i) => {
         const on = y >= ny - 2;
         const c = v.circles[i];
+        if (c._lit === on) return;
+        c._lit = on;
         c.setAttribute('fill', on ? '#D4DF35' : '#0C3A2B');
         c.style.filter = on ? 'drop-shadow(0 0 8px rgba(212,223,53,0.8))' : 'none';
       });
-      v.circles[v.circles.length - 1].setAttribute('fill', v.cur >= 0.995 ? '#D4DF35' : '#2E5A48');
+      const lit = v.cur >= 0.995;
+      if (lit !== v.endLit) {
+        v.circles[v.circles.length - 1].setAttribute('fill', lit ? '#D4DF35' : '#2E5A48');
+        v.endLit = lit;
+      }
+      v.drawn = v.cur;
     };
-    const tick = () => {
-      let c = v.cur + (v.target - v.cur) * 0.07;
-      if (Math.abs(v.target - c) < 0.0004) c = v.target;
-      v.cur = c;
+    if (v.drawn !== v.cur) paint();
+    if (v.cur === v.target) return;
+    let last = performance.now();
+    const tick = (now) => {
+      // Same easing at 60 Hz, independent of dropped frames or refresh rate.
+      const elapsed = Math.max(0, Math.min(now - last, 80));
+      last = now;
+      v.cur += (v.target - v.cur) * (1 - Math.pow(0.93, elapsed * 0.06));
+      if (Math.abs(v.target - v.cur) < 0.0004) v.cur = v.target;
       paint();
-      v.raf = c !== v.target ? requestAnimationFrame(tick) : null;
+      v.raf = v.cur !== v.target ? requestAnimationFrame(tick) : null;
     };
-    paint();
     v.raf = requestAnimationFrame(tick);
   }
   paintWords(p) {
